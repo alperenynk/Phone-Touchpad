@@ -1,0 +1,16 @@
+# Secrets and generated files (token.txt and address files contain the secret key)
+token.txt
+address.txt
+adres.txt
+server.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
