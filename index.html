@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./docs/favicon.ico">
+<title>Touchpad</title>
+<!--
+  Volume icons (volume-1 / volume-2) adapted from AnimateIcons / Lucide.
+  Author: Avijit Dey (@avijit07x) — MIT License — https://github.com/Avijit07x/animateicons
+  The original is React + motion; rewritten here as dependency-free plain SVG + CSS.
+-->
+<style>
+  :root {
+    --bg: #0b0c10;
+    --surface: #14161c;
+    --surface-2: #1b1e26;
+    --surface-3: #252934;
+    --line: rgba(255, 255, 255, .07);
+    --text: #e8eaf0;
+    --muted: #7b8194;
+    --accent: #7c8cff;
+    --accent-soft: rgba(124, 140, 255, .16);
+    --ok: #3ddc97;
+    --bad: #ff6b6b;
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(124, 140, 255, .10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 12px);
+    gap: 12px;
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding-top: 10px;
+  }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 12px 7px 10px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    font-size: 12.5px; font-weight: 500; color: var(--muted);
+    transition: color .3s;
+  }
+  .status .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--bad);
+    box-shadow: 0 0 0 0 rgba(255, 107, 107, .5);
+    transition: background .3s;
+  }
+  .status.on { color: var(--text); }
+  .status.on .dot { background: var(--ok); animation: pulse 2.4s ease-out infinite; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(61, 220, 151, .45); }
+    70%  { box-shadow: 0 0 0 7px rgba(61, 220, 151, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(61, 220, 151, 0); }
+  }
+
+  .speed {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 7px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+    color: var(--muted); font-size: 12.5px; font-weight: 500;
+  }
+  .speed svg { width: 16px; height: 16px; flex: none; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 96px; height: 22px; background: transparent; margin: 0;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--surface-3); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 4px; background: var(--surface-3); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; margin-top: -7px;
+    background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 0 0 1px var(--accent);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 3px solid var(--surface);
+  }
+
+  /* ---------- Touch area ---------- */
+  #pad {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    border-radius: 26px;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .055) 1px, transparent 0) 0 0 / 22px 22px,
+      linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 30px rgba(0, 0, 0, .35);
+    touch-action: none;
+  }
+  #pad .hint {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    color: var(--muted); font-size: 12.5px; text-align: center; line-height: 1.6;
+    pointer-events: none; transition: opacity .6s ease;
+  }
+  #pad .hint svg { width: 38px; height: 38px; opacity: .55; }
+  #pad .hint small { display: block; opacity: .6; font-size: 11.5px; }
+  #pad.used .hint { opacity: 0; }
+  #pad.active { border-color: rgba(124, 140, 255, .35); }
+
+  .ripple {
+    position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+    background: var(--accent-soft); border: 1px solid rgba(124, 140, 255, .5);
+    pointer-events: none; animation: ripple .55s ease-out forwards;
+  }
+  @keyframes ripple { to { transform: scale(7); opacity: 0; } }
+
+  /* ---------- 3x3 button grid ---------- */
+  .grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    height: clamp(210px, 34vh, 300px);
+  }
+  .btn {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    color: var(--text); font: inherit; padding: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 2px 8px rgba(0, 0, 0, .3);
+    touch-action: manipulation;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease;
+  }
+  .btn.down {
+    transform: scale(.95);
+    background: var(--surface-3);
+    border-color: rgba(124, 140, 255, .45);
+  }
+  .btn .lbl { font-size: 11.5px; font-weight: 500; color: var(--muted); letter-spacing: .01em; }
+  .btn.down .lbl { color: var(--text); }
+  .btn.mouse { color: var(--accent); }
+  .btn.mouse .lbl { color: var(--muted); }
+
+  .btn svg {
+    width: 30px; height: 30px; overflow: visible;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  /* ---------- Icon animations ---------- */
+  /* Volume icons: waves pulse in sequence (AnimateIcons Volume1/Volume2) */
+  .wave { transform-box: fill-box; transform-origin: left center; }
+  .btn.play .wave { animation: wave 1s ease-in-out infinite; animation-delay: calc(var(--i, 0) * .12s); }
+  @keyframes wave {
+    0%, 100% { opacity: .22; transform: scale(.85); }
+    50%      { opacity: 1;   transform: scale(1.1); }
+  }
+
+  /* Rewind / forward: arrows nudge in their direction */
+  .btn.play .rw  { animation: nudgeL .6s ease-in-out infinite; }
+  .btn.play .ff  { animation: nudgeR .6s ease-in-out infinite; }
+  @keyframes nudgeL { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-3px); } }
+  @keyframes nudgeR { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+
+  /* Play/pause: triangle and bars pop in turn */
+  .pp-a, .pp-b { transform-box: fill-box; transform-origin: center; }
+  .btn.play .pp-a { animation: pop .5s ease-out; }
+  .btn.play .pp-b { animation: pop .5s ease-out .08s; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+
+  /* Mute: the cross wiggles */
+  .xmark { transform-box: fill-box; transform-origin: center; }
+  .btn.play .xmark { animation: wiggle .5s ease-in-out; }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0) scale(1); }
+    25% { transform: rotate(-14deg) scale(1.1); }
+    75% { transform: rotate(14deg) scale(1.1); }
+  }
+
+  /* Mouse buttons: the pressed region lights up */
+  .mfill { opacity: .0; fill: currentColor; stroke: none; transition: opacity .12s; }
+  .btn.mouse .mfill { opacity: .5; }
+  .btn.mouse.down .mfill, .btn.mouse.play .mfill { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn.play * { animation: none !important; }
+    .status.on .dot, .ripple { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="status" id="status"><span class="dot"></span><span id="st">Connecting…</span></div>
+  <div class="speed">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+    <input id="sens" type="range" min="0.5" max="4" step="0.1" value="1.6" aria-label="Pointer speed">
+  </div>
+</header>
+
+<main id="pad">
+  <div class="hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z"/></svg>
+    <div>
+      Drag your finger to move the cursor
+      <small>tap: left click · two-finger tap: right click<br>two-finger drag: scroll · double-tap + drag: hold</small>
+    </div>
+  </div>
+</main>
+
+<section class="grid">
+  <!-- Row 1: mouse buttons -->
+  <button class="btn mouse" data-click="left" aria-label="Left click">
+    <svg viewBox="0 0 24 24"><path class="mfill" d="M12 2v8H5V9a7 7 0 0 1 7-7z"/><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/></svg>
+    <span class="lbl">Left</span>
+  </button>
+  <button class="btn mouse" data-click="middle" aria-label="Middle click">
+    <svg viewBox="0 0 24 24"><rect class="mfill" x="10.5" y="3.5" width="3" height="5" rx="1.5"/><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/></svg>
+    <span class="lbl">Middle</span>
+  </button>
+  <button class="btn mouse" data-click="right" aria-label="Right click">
+    <svg viewBox="0 0 24 24"><path class="mfill" d="M12 2v8h7V9a7 7 0 0 0-7-7z"/><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/></svg>
+    <span class="lbl">Right</span>
+  </button>
+
+  <!-- Row 2: playback -->
+  <button class="btn" data-key="left" data-repeat aria-label="Back 5 seconds">
+    <svg viewBox="0 0 24 24"><g class="rw"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></g></svg>
+    <span class="lbl">Back 5s</span>
+  </button>
+  <button class="btn" data-key="play_pause" aria-label="Play or pause">
+    <svg viewBox="0 0 24 24"><polygon class="pp-a" points="2 5 10 12 2 19"/><rect class="pp-b" x="14" y="5" width="3" height="14" rx="1"/><rect class="pp-b" x="19" y="5" width="3" height="14" rx="1"/></svg>
+    <span class="lbl">Play / Pause</span>
+  </button>
+  <button class="btn" data-key="right" data-repeat aria-label="Forward 5 seconds">
+    <svg viewBox="0 0 24 24"><g class="ff"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></g></svg>
+    <span class="lbl">Forward 5s</span>
+  </button>
+
+  <!-- Row 3: volume -->
+  <button class="btn" data-key="vol_down" data-repeat aria-label="Volume down">
+    <svg viewBox="0 0 24 24">
+      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+      <path class="wave" style="--i:0" d="M16 9a5 5 0 0 1 0 6"/>
+    </svg>
+    <span class="lbl">Volume down</span>
+  </button>
+  <button class="btn" data-key="mute" aria-label="Mute">
+    <svg viewBox="0 0 24 24">
+      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+      <g class="xmark"><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></g>
+    </svg>
+    <span class="lbl">Mute</span>
+  </button>
+  <button class="btn" data-key="vol_up" data-repeat aria-label="Volume up">
+    <svg viewBox="0 0 24 24">
+      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+      <path class="wave" style="--i:0" d="M16 9a5 5 0 0 1 0 6"/>
+      <path class="wave" style="--i:1" d="M19.364 18.364a9 9 0 0 0 0-12.728"/>
+    </svg>
+    <span class="lbl">Volume up</span>
+  </button>
+</section>
+
+<script>
+const K = new URLSearchParams(location.search).get('k') || '';
+const pad = document.getElementById('pad');
+const statusEl = document.getElementById('status'), st = document.getElementById('st');
+const sensEl = document.getElementById('sens');
+
+try { sensEl.value = localStorage.getItem('sens') || sensEl.value; } catch (e) {}
+sensEl.oninput = () => { try { localStorage.setItem('sens', sensEl.value); } catch (e) {} };
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+const buzz = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+
+/* ---------- Connection ---------- */
+let ws;
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?k=${encodeURIComponent(K)}`);
+  ws.onopen = () => { statusEl.classList.add('on'); st.textContent = 'Connected'; };
+  ws.onclose = () => { statusEl.classList.remove('on'); st.textContent = 'Reconnecting…'; setTimeout(connect, 1000); };
+}
+connect();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && (!ws || ws.readyState > 1)) connect();
+});
+const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+
+// Keep the screen on (where supported)
+async function wake() { try { navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) {} }
+wake();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+
+/* ---------- Touch area ---------- */
+let pend = { dx: 0, dy: 0, sy: 0 }, raf = false;
+function flush() {
+  raf = false;
+  if (pend.dx || pend.dy) send({ t: 'move', dx: pend.dx, dy: pend.dy });
+  if (Math.abs(pend.sy) >= 1) { const s = Math.trunc(pend.sy); send({ t: 'scroll', dy: s }); pend.sy -= s; }
+  pend.dx = pend.dy = 0;
+}
+const queue = () => { if (!raf) { raf = true; requestAnimationFrame(flush); } };
+
+function ripple(x, y) {
+  const r = document.createElement('span');
+  const b = pad.getBoundingClientRect();
+  r.className = 'ripple';
+  r.style.left = (x - b.left) + 'px';
+  r.style.top = (y - b.top) + 'px';
+  r.addEventListener('animationend', () => r.remove());
+  pad.appendChild(r);
+}
+
+let last = null, startT = 0, moved = 0, multi = false, twoStart = 0, twoMoved = 0, lastMidY = 0;
+let lastTapEnd = 0, dragging = false;
+
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  pad.classList.add('used', 'active');
+  const n = e.touches.length;
+  if (n === 1) {
+    last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    ripple(last.x, last.y);
+    startT = Date.now(); moved = 0; multi = false;
+    if (startT - lastTapEnd < 300) { dragging = true; send({ t: 'down' }); buzz(12); }
+  } else if (n === 2) {
+    multi = true; twoStart = Date.now(); twoMoved = 0;
+    lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  }
+}, { passive: false });
+
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const n = e.touches.length;
+  if (n === 1 && last) {
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    const dx = x - last.x, dy = y - last.y;
+    last = { x, y };
+    moved += Math.abs(dx) + Math.abs(dy);
+    const accel = 1 + Math.min(Math.hypot(dx, dy) / 12, 2.5);
+    const s = parseFloat(sensEl.value) * accel;
+    pend.dx += dx * s; pend.dy += dy * s;
+    queue();
+  } else if (n === 2) {
+    const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    const dy = my - lastMidY; lastMidY = my;
+    twoMoved += Math.abs(dy);
+    pend.sy += -dy / 8; // natural scrolling: finger up = page down
+    queue();
+  }
+}, { passive: false });
+
+pad.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.touches.length > 0) return;
+  pad.classList.remove('active');
+  const now = Date.now();
+  if (dragging) { dragging = false; send({ t: 'up' }); lastTapEnd = 0; return; }
+  if (multi) {
+    if (now - twoStart < 250 && twoMoved < 10) { send({ t: 'click', b: 'right' }); buzz(); }
+  } else if (now - startT < 250 && moved < 10) {
+    send({ t: 'click', b: 'left' });
+    buzz(6);
+    lastTapEnd = now;
+  }
+  last = null;
+}, { passive: false });
+pad.addEventListener('touchcancel', () => { pad.classList.remove('active'); last = null; if (dragging) { dragging = false; send({ t: 'up' }); } });
+
+/* ---------- Buttons (hold to repeat) ---------- */
+function play(b) {
+  b.classList.add('play');
+  clearTimeout(b._pt);
+  b._pt = setTimeout(() => b.classList.remove('play'), 1000);
+}
+
+document.querySelectorAll('.btn').forEach(b => {
+  let t, iv;
+  const fire = () => b.dataset.click
+    ? send({ t: 'click', b: b.dataset.click })
+    : send({ t: 'key', k: b.dataset.key });
+  const stop = () => { clearTimeout(t); clearInterval(iv); b.classList.remove('down'); };
+
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    b.classList.add('down');
+    buzz();
+    fire(); play(b);
+    if (b.hasAttribute('data-repeat')) {
+      t = setTimeout(() => { iv = setInterval(() => { fire(); play(b); }, 130); }, 400);
+    }
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, stop));
+});
+</script>
+</body>
+</html>
